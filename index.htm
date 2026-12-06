@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generador de Cuestionario · Likert 3-5-7</title>
+<style>
+  :root{
+    --pri:#4f46e5; --pri2:#7c3aed; --acc:#06b6d4;
+    --ink:#161a33; --mut:#667090; --bg:#f3f5fc; --card:#ffffff; --line:#e4e8f5; --soft:#f6f7fe;
+    --ok:#059669; --warn:#d97706; --bad:#dc2626;
+    --r:20px; --sh:0 10px 30px rgba(30,40,110,.08); --sh2:0 18px 44px rgba(79,70,229,.22);
+    --grad:linear-gradient(135deg,var(--pri),var(--pri2));
+  }
+  :root[data-theme="dark"]{
+    --ink:#e8ebfa; --mut:#9aa3c7; --bg:#0d1020; --card:#161a30; --line:#272d4d; --soft:#1b2040;
+    --sh:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background:var(--bg); color:var(--ink); min-height:100vh;
+    background-image:radial-gradient(900px 400px at 85% -5%, rgba(124,58,237,.12), transparent 60%),
+                     radial-gradient(700px 380px at -5% 10%, rgba(6,182,212,.10), transparent 60%);
+    background-attachment:fixed;
+  }
+  button{font-family:inherit}
+  /* ---------- Cabecera ---------- */
+  .hero{
+    position:relative; overflow:hidden; color:#fff; padding:38px 24px 34px; text-align:center;
+    background:linear-gradient(135deg,#312e81 0%,#4f46e5 45%,#7c3aed 100%);
+    border-radius:0 0 40px 40px; box-shadow:var(--sh2);
+  }
+  .hero::before,.hero::after{content:""; position:absolute; border-radius:50%; background:rgba(255,255,255,.08)}
+  .hero::before{width:320px;height:320px;right:-90px;top:-120px}
+  .hero::after{width:220px;height:220px;left:-60px;bottom:-110px}
+  .hero > *{position:relative; z-index:1}
+  .hero h1{font-size:clamp(1.6rem,3.8vw,2.5rem); font-weight:800; letter-spacing:-.6px}
+  .hero p{margin:10px auto 0; max-width:780px; opacity:.93; line-height:1.6; font-size:.98rem}
+  .hero-meta{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:18px}
+  .pill{display:inline-flex; gap:8px; align-items:center; background:rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.3); padding:7px 15px; border-radius:999px; font-size:.82rem; backdrop-filter:blur(6px)}
+  .theme-btn{position:absolute; right:18px; top:16px; z-index:2; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.15);
+    color:#fff; width:42px; height:42px; border-radius:50%; cursor:pointer; font-size:1.1rem; transition:.2s}
+  .theme-btn:hover{background:rgba(255,255,255,.3); transform:rotate(20deg)}
+  /* ---------- Navegación ---------- */
+  .tabs{
+    position:sticky; top:10px; z-index:50; display:flex; gap:6px; justify-content:center; flex-wrap:wrap;
+    width:fit-content; max-width:calc(100% - 24px); margin:-22px auto 0; padding:7px;
+    background:color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter:blur(14px);
+    border:1px solid var(--line); border-radius:999px; box-shadow:var(--sh);
+  }
+  .tab-btn{
+    border:none; background:transparent; color:var(--mut); font-weight:700; font-size:.92rem;
+    padding:10px 20px; border-radius:999px; cursor:pointer; transition:.25s; display:flex; align-items:center; gap:9px;
+  }
+  .tab-btn .n{display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%;
+    background:var(--soft); color:var(--pri); font-size:.76rem; font-weight:800}
+  .tab-btn:hover{color:var(--pri)}
+  .tab-btn.active{background:var(--grad); color:#fff; box-shadow:0 8px 20px rgba(79,70,229,.35)}
+  .tab-btn.active .n{background:rgba(255,255,255,.25); color:#fff}
+  main{max-width:1060px; margin:0 auto; padding:30px 18px 90px}
+  section.tab{display:none; animation:fade .4s ease}
+  section.tab.active{display:block}
+  @keyframes fade{from{opacity:0; transform:translateY(12px)} to{opacity:1; transform:none}}
+  /* ---------- Tarjetas ---------- */
+  .card{background:var(--card); border-radius:var(--r); box-shadow:var(--sh); padding:28px; margin-bottom:22px;
+    border:1px solid var(--line); transition:box-shadow .25s}
+  .card:hover{box-shadow:0 14px 36px rgba(30,40,110,.12)}
+  .card h2{font-size:1.2rem; display:flex; align-items:center; gap:12px; margin-bottom:8px; flex-wrap:wrap}
+  .card h2 .ico{width:38px; height:38px; border-radius:12px; display:grid; place-items:center; font-size:1.05rem;
+    background:var(--grad); color:#fff; box-shadow:0 6px 14px rgba(79,70,229,.3); flex:0 0 38px}
+  .card h2 .step{margin-left:auto; font-size:.72rem; font-weight:800; color:var(--pri); background:var(--soft);
+    padding:5px 12px; border-radius:999px; letter-spacing:.6px}
+  .card .hint{color:var(--mut); font-size:.88rem; line-height:1.6; margin-bottom:18px}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+  .grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px}
+  .field{display:flex; flex-direction:column; gap:6px}
+  .field label{font-size:.8rem; font-weight:700; color:var(--mut); letter-spacing:.2px}
+  input[type=text], input[type=number], input[type=date], textarea, select{
+    width:100%; border:1.6px solid var(--line); border-radius:12px; padding:11px 14px; font:inherit; color:var(--ink);
+    background:var(--soft); transition:.2s;
+  }
+  input:focus, textarea:focus, select:focus{outline:none; border-color:var(--pri); box-shadow:0 0 0 4px rgba(79,70,229,.15); background:var(--card)}
+  input:disabled{opacity:.5; cursor:not-allowed}
+  textarea{resize:vertical; min-height:96px; line-height:1.6}
+  .check-row{display:flex; align-items:center; gap:10px; font-size:.92rem; margin-top:4px}
+  .check-row input, .socio-row input[type=checkbox]{width:18px; height:18px; accent-color:var(--pri)}
+  .btn{
+    border:none; border-radius:12px; padding:11px 20px; font-weight:700; font-size:.9rem;
+    cursor:pointer; transition:.2s; display:inline-flex; align-items:center; gap:8px;
+    background:var(--grad); color:#fff; box-shadow:0 8px 18px rgba(79,70,229,.28);
+  }
+  .btn:hover{transform:translateY(-2px); box-shadow:0 12px 24px rgba(79,70,229,.4)}
+  .btn:active{transform:translateY(0)}
+  .btn.sec{background:var(--card); color:var(--pri); border:1.6px solid var(--line); box-shadow:none}
+  .btn.sec:hover{border-color:var(--pri); background:var(--soft)}
+  .btn.good{background:linear-gradient(135deg,#047857,#10b981); box-shadow:0 8px 18px rgba(16,185,129,.3)}
+  .btn.danger{background:var(--card); color:var(--bad); border:1.6px solid rgba(220,38,38,.3); box-shadow:none}
+  .btn.danger:hover{background:rgba(220,38,38,.08)}
+  .btn.small{padding:7px 13px; font-size:.8rem; border-radius:10px}
+  .btn.big{font-size:1.02rem; padding:15px 36px; border-radius:14px}
+  .btn-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:16px}
+  .seg{display:inline-flex; border:1.6px solid var(--line); border-radius:14px; overflow:hidden; background:var(--soft); flex-wrap:wrap}
+  .seg button{border:none; background:transparent; padding:11px 22px; font-weight:800; cursor:pointer; color:var(--mut); transition:.2s}
+  .seg button:hover:not(:disabled){color:var(--pri)}
+  .seg button.on{background:var(--grad); color:#fff}
+  .seg button:disabled{opacity:.45; cursor:not-allowed}
+  .note{background:var(--soft); border:1px solid var(--line); border-left:4px solid var(--pri); color:var(--ink);
+    border-radius:12px; padding:12px 16px; font-size:.86rem; line-height:1.6; margin-top:14px}
+  /* ---------- Constructor ---------- */
+  .var-card{border:1.6px solid var(--line); border-left:5px solid var(--pri); border-radius:18px; padding:20px; margin-bottom:18px; background:var(--soft)}
+  .var-head,.dim-head{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px}
+  .var-tag{background:var(--grad); color:#fff; font-size:.76rem; font-weight:800; padding:5px 13px; border-radius:999px; letter-spacing:.5px}
+  .dim-card{border:1.5px solid var(--line); border-radius:15px; padding:16px; margin-top:14px; background:var(--card)}
+  .dim-tag{background:rgba(124,58,237,.12); color:var(--pri2); font-size:.74rem; font-weight:800; padding:5px 11px; border-radius:999px}
+  .ind-row{display:flex; align-items:center; gap:10px; margin-bottom:9px}
+  .ind-num{width:30px; height:30px; flex:0 0 30px; border-radius:9px; background:var(--soft); color:var(--pri);
+    display:grid; place-items:center; font-size:.8rem; font-weight:800}
+  .icon-btn{border:none; background:rgba(220,38,38,.1); color:var(--bad); width:32px; height:32px; border-radius:9px;
+    cursor:pointer; font-size:1rem; font-weight:800; flex:0 0 32px; transition:.2s}
+  .icon-btn:hover{background:var(--bad); color:#fff}
+  .icon-btn.add{background:rgba(5,150,105,.12); color:var(--ok)}
+  .icon-btn.add:hover{background:var(--ok); color:#fff}
+  .import-box{margin-top:14px; background:var(--soft); border:1.5px dashed var(--line); border-radius:14px; padding:16px}
+  .socio-row{display:grid; grid-template-columns:30px 1.5fr .9fr 1.4fr auto auto; gap:10px; align-items:center;
+    padding:11px 13px; border:1.5px solid var(--line); border-radius:14px; margin-bottom:10px; background:var(--soft); transition:.2s}
+  .socio-row:hover{border-color:var(--pri)}
+  .socio-row .mini{font-size:.78rem; font-weight:700; color:var(--mut); display:flex; align-items:center; gap:6px; white-space:nowrap}
+  details{border:1.5px solid var(--line); border-radius:14px; padding:14px 16px; background:var(--soft); margin-top:12px}
+  summary{cursor:pointer; font-weight:700; color:var(--pri); font-size:.92rem}
+  pre.code{background:#0f1330; color:#cfe0ff; padding:16px; border-radius:12px; overflow:auto;
+    font-size:.78rem; line-height:1.6; margin-top:12px; font-family:Consolas,Monaco,monospace}
+  .steps{margin:6px 0 0 20px; font-size:.92rem; line-height:2}
+  .steps b{color:var(--pri)}
+  .status-chip{display:inline-flex; align-items:center; gap:7px; font-size:.8rem; font-weight:800; padding:6px 13px; border-radius:999px}
+  .status-chip.ok{background:rgba(5,150,105,.14); color:var(--ok)}
+  .status-chip.pend{background:rgba(217,119,6,.15); color:var(--warn)}
+  /* ---------- Cuestionario ---------- */
+  .q-cover{position:relative; overflow:hidden; background:linear-gradient(135deg,#312e81,#4f46e5 55%,#7c3aed); color:#fff;
+    border-radius:26px; padding:34px; margin-bottom:22px; box-shadow:var(--sh2)}
+  .q-cover::after{content:""; position:absolute; right:-70px; top:-70px; width:240px; height:240px; border-radius:50%; background:rgba(255,255,255,.09)}
+  .q-cover h2{font-size:1.65rem; margin-bottom:10px; position:relative; z-index:1}
+  .q-cover .meta{opacity:.94; line-height:1.75; font-size:.95rem; position:relative; z-index:1}
+  .stat-chips{display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; position:relative; z-index:1}
+  .chip{background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); padding:7px 15px; border-radius:999px; font-size:.82rem; font-weight:600}
+  .leyenda{display:flex; gap:12px; justify-content:center; flex-wrap:wrap; align-items:flex-start}
+  .leyenda .lg{display:flex; flex-direction:column; align-items:center; gap:7px; width:132px; text-align:center}
+  .leyenda img{width:60px; height:60px; border-radius:50%; box-shadow:0 8px 18px rgba(30,35,80,.18)}
+  .leyenda span{font-size:.8rem; font-weight:700; color:var(--mut); line-height:1.35}
+  .lg-circle{width:52px; height:52px; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:1.05rem;
+    background:var(--card); border:2.5px solid var(--line); color:var(--ink)}
+  .dl-card{background:linear-gradient(180deg,rgba(245,158,11,.10),rgba(245,158,11,.04)); border:1.5px solid rgba(245,158,11,.35);
+    border-left:6px solid #f59e0b; border-radius:20px; padding:26px; margin-bottom:22px}
+  .dl-card h3{display:flex; align-items:center; gap:10px; color:var(--warn); font-size:1.08rem; margin-bottom:10px}
+  .dl-card .ref{font-size:.8rem; color:var(--warn); font-weight:700; background:rgba(245,158,11,.15); display:inline-block;
+    padding:5px 12px; border-radius:999px; margin-bottom:12px}
+  .dl-card p{font-size:.92rem; line-height:1.75; color:var(--ink); opacity:.9; margin-bottom:9px}
+  .dl-check{margin-top:16px; background:var(--card); border:1.5px solid rgba(245,158,11,.35); border-radius:14px; padding:15px}
+  .dl-check label{display:flex; gap:11px; align-items:flex-start; font-size:.93rem; font-weight:700; cursor:pointer; line-height:1.5}
+  .dl-check input{width:19px; height:19px; margin-top:2px; accent-color:#f59e0b; flex:0 0 19px}
+  .sec-title{display:flex; align-items:center; gap:14px; margin:34px 0 14px}
+  .sec-title .vbadge{background:var(--grad); color:#fff; padding:9px 17px; border-radius:12px; font-weight:800; font-size:.88rem; box-shadow:0 6px 14px rgba(79,70,229,.28)}
+  .sec-title h3{font-size:1.15rem}
+  .sec-title .desc{color:var(--mut); font-size:.86rem; margin-top:3px}
+  .dim-title{display:flex; align-items:center; gap:10px; margin:24px 0 12px}
+  .dim-title .dbadge{background:rgba(124,58,237,.12); color:var(--pri2); font-weight:800; font-size:.8rem; padding:6px 13px; border-radius:999px}
+  .dim-title h4{font-size:1.02rem}
+  .item{background:var(--card); border:1.5px solid var(--line); border-radius:20px; padding:22px; margin-bottom:16px;
+    box-shadow:var(--sh); transition:.25s; scroll-margin-top:130px}
+  .item:hover{border-color:rgba(79,70,229,.4)}
+  .item.pendiente{border-color:var(--bad); box-shadow:0 8px 24px rgba(220,38,38,.2); animation:shake .4s}
+  @keyframes shake{25%{transform:translateX(-5px)} 75%{transform:translateX(5px)}}
+  .item-head{display:flex; gap:12px; align-items:flex-start; margin-bottom:16px}
+  .item-head .cod{background:var(--grad); color:#fff; font-weight:800; padding:6px 12px; border-radius:10px; font-size:.8rem; flex:0 0 auto}
+  .item-head p{font-size:1.02rem; line-height:1.6; font-weight:600; flex:1}
+  .likert,.num-row{display:flex; gap:10px; justify-content:center; flex-wrap:wrap}
+  .likert-opt{
+    flex:1 1 110px; min-width:100px; max-width:170px; border:2px solid transparent; border-radius:18px; background:var(--soft);
+    padding:13px 8px 11px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:8px;
+    transition:.22s; position:relative; color:var(--ink);
+  }
+  .likert-opt img{width:70px; height:70px; border-radius:50%; box-shadow:0 8px 16px rgba(30,35,80,.16); transition:.22s; pointer-events:none}
+  .likert-opt span{font-size:.78rem; font-weight:700; color:var(--mut); text-align:center; line-height:1.32; pointer-events:none}
+  .likert-opt .num-badge{position:absolute; top:7px; right:9px; width:24px; height:24px; border-radius:50%;
+    background:var(--ink); color:var(--card); display:grid; place-items:center; font-size:.74rem; font-weight:800}
+  .likert-opt:hover{border-color:rgba(79,70,229,.45); transform:translateY(-4px)}
+  .likert-opt:hover img{transform:scale(1.07)}
+  .likert-opt.sel{background:rgba(79,70,229,.1); border-color:var(--pri); box-shadow:0 12px 26px rgba(79,70,229,.28); transform:translateY(-4px)}
+  .likert-opt.sel span{color:var(--pri)}
+  .likert-opt.sel img{transform:scale(1.1)}
+  .num-opt{flex:1 1 92px; max-width:150px; border:2px solid transparent; background:var(--soft); border-radius:18px; cursor:pointer;
+    padding:12px 6px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; transition:.22s; color:var(--ink)}
+  .num-opt .circle{width:54px; height:54px; border-radius:50%; border:2.5px solid var(--line); background:var(--card);
+    display:grid; place-items:center; font-size:1.2rem; font-weight:800; transition:.22s}
+  .num-opt .lab{font-size:.74rem; font-weight:700; color:var(--mut); text-align:center; line-height:1.3}
+  .num-opt:hover{border-color:rgba(79,70,229,.45); transform:translateY(-3px)}
+  .num-opt:hover .circle{border-color:var(--pri); color:var(--pri)}
+  .num-opt.sel{background:rgba(79,70,229,.1); border-color:var(--pri); transform:translateY(-3px)}
+  .num-opt.sel .circle{background:var(--grad); border-color:transparent; color:#fff; transform:scale(1.12); box-shadow:0 10px 22px rgba(79,70,229,.4)}
+  .num-opt.sel .lab{color:var(--pri)}
+  .socio-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:18px}
+  .otro-input{margin-top:8px; animation:fade .3s ease}
+  .otro-input[hidden]{display:none}
+  .progress-wrap{position:sticky; top:74px; z-index:40; background:color-mix(in srgb, var(--card) 90%, transparent); backdrop-filter:blur(12px);
+    border:1px solid var(--line); border-radius:16px; padding:13px 18px; margin-bottom:20px; box-shadow:var(--sh)}
+  .progress-top{display:flex; justify-content:space-between; font-size:.84rem; font-weight:700; color:var(--mut); margin-bottom:8px}
+  .progress-bar{height:12px; border-radius:999px; background:var(--soft); overflow:hidden}
+  .progress-fill{height:100%; width:0; border-radius:999px; background:linear-gradient(90deg,#06b6d4,#10b981); transition:width .4s ease}
+  /* ---------- Resultados ---------- */
+  .stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:22px}
+  .stat{background:var(--soft); border:1.5px solid var(--line); border-radius:18px; padding:20px; text-align:center}
+  .stat .big{font-size:2rem; font-weight:800; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .stat .lbl{font-size:.8rem; font-weight:700; color:var(--mut); margin-top:4px}
+  .tbl-wrap{overflow-x:auto; border-radius:14px; border:1px solid var(--line)}
+  table{width:100%; border-collapse:collapse; font-size:.9rem}
+  th{background:var(--grad); color:#fff; padding:12px 14px; text-align:left; font-size:.8rem; letter-spacing:.3px; white-space:nowrap}
+  td{padding:12px 14px; border-bottom:1px solid var(--line); vertical-align:top}
+  tbody tr:hover{background:var(--soft)}
+  tbody tr:last-child td{border-bottom:none}
+  .tag-interp{display:inline-block; padding:4px 11px; border-radius:999px; font-size:.76rem; font-weight:800; color:#fff}
+  .bar-mini{height:9px; background:var(--soft); border-radius:999px; overflow:hidden; min-width:110px; margin-top:6px}
+  .bar-mini i{display:block; height:100%; border-radius:999px}
+  #chart{width:100%; display:block}
+  .resp-row{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 15px;
+    border:1.5px solid var(--line); border-radius:14px; margin-bottom:9px; background:var(--soft); flex-wrap:wrap}
+  .resp-row .info{font-size:.88rem; line-height:1.6}
+  .empty{padding:40px 16px; text-align:center; color:var(--mut)}
+  .empty .em{font-size:2.8rem; margin-bottom:10px}
+  #toast{position:fixed; left:50%; bottom:26px; transform:translate(-50%,26px); opacity:0; pointer-events:none;
+    background:#0f1330; color:#fff; padding:14px 24px; border-radius:14px; font-size:.92rem; font-weight:600;
+    box-shadow:0 16px 40px rgba(0,0,0,.35); transition:.35s; z-index:999; max-width:90vw; text-align:center}
+  #toast.show{opacity:1; transform:translate(-50%,0)}
+  .save-dot{display:inline-block; width:8px; height:8px; border-radius:50%; background:#34d399; box-shadow:0 0 0 4px rgba(52,211,153,.3)}
+  footer{text-align:center; color:var(--mut); font-size:.82rem; padding:10px 16px 40px; line-height:1.7}
+  @media (max-width:760px){
+    .grid2,.grid3{grid-template-columns:1fr}
+    .socio-row{grid-template-columns:30px 1fr}
+    .likert-opt{flex:1 1 44%; max-width:none}
+    .num-opt{flex:1 1 28%}
+    .progress-wrap{top:70px}
+    .card{padding:20px}
+    .tab-btn{padding:9px 13px; font-size:.84rem}
+  }
+  @media print{
+    .tabs,.no-print,#tab-disenar,#tab-resultados,#toast,.progress-wrap,.theme-btn,.hero p{display:none !important}
+    #tab-cuestionario{display:block !important}
+    body{background:#fff; color:#000}
+    .hero{padding:14px; border-radius:0; box-shadow:none}
+    .card,.item,.dl-card,.q-cover{box-shadow:none}
+    .q-cover,th,.hero{-webkit-print-color-adjust:exact; print-color-adjust:exact}
+    .item{break-inside:avoid}
+    main{max-width:none; padding:0}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <button class="theme-btn no-print" data-action="tema" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
+  <h1>📋 Generador de Cuestionario</h1>
+  <p>Crea tu instrumento en minutos: <strong>variables → dimensiones → indicadores</strong>, escala Likert <strong>3, 5 o 7</strong> con opciones siempre en orden distinto, datos sociodemográficos, <strong>Declaración de Confidencialidad (DL)</strong> y conexión automática con <strong>Google Sheets</strong>.</p>
+  <div class="hero-meta">
+    <span class="pill"><span class="save-dot"></span> Guardado automático</span>
+    <span class="pill">🔀 Orden desordenado</span>
+    <span class="pill">📊 Exporta a JASP</span>
+  </div>
+</header>
+
+<nav class="tabs no-print">
+  <button class="tab-btn active" data-action="tab" data-tab="disenar"><span class="n">1</span> Diseñar</button>
+  <button class="tab-btn" data-action="tab" data-tab="cuestionario"><span class="n">2</span> Cuestionario</button>
+  <button class="tab-btn" data-action="tab" data-tab="resultados"><span class="n">3</span> Resultados</button>
+</nav>
+
+<main>
+  <section id="tab-disenar" class="tab active"><div id="builder"></div></section>
+  <section id="tab-cuestionario" class="tab">
+    <div class="progress-wrap no-print">
+      <div class="progress-top"><span>Progreso de respuesta</span><span id="prog-text">0 / 0 ítems</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
+    </div>
+    <div id="cuestionario"></div>
+  </section>
+  <section id="tab-resultados" class="tab"><div id="resultados"></div></section>
+</main>
+
+<footer>
+  Generador de Cuestionario · Likert 3 / 5 / 7 · Declaración de Confidencialidad (DL) integrada<br>
+  Exporta <strong>respuestas.csv</strong> o sincroniza con Google Sheets para correlaciones (Pearson · Spearman · Kendall Tau-b) y contrastación de hipótesis en JASP.
+</footer>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   Constantes y utilidades
+   ========================================================= */
+/* Caritas vectoriales (SVG) – 5 niveles de ánimo */
+function generarCaritas(){
+  const colores = ['#ef4444','#f97316','#eab308','#84cc16','#22c55e'];
+  const mouthY  = [74,70,66,60,56];
+  const ctrlY   = [52,60,66,76,88];
+  return colores.map((c,i)=>{
+    const svg =
+`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs><radialGradient id="g" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="${c}"/></radialGradient></defs>
+<circle cx="50" cy="50" r="46" fill="url(#g)" stroke="${c}" stroke-width="4"/>
+<ellipse cx="35" cy="40" rx="5" ry="${i===4?3:6}" fill="#1f2937"/><ellipse cx="65" cy="40" rx="5" ry="${i===4?3:6}" fill="#1f2937"/>
+<path d="M30 ${mouthY[i]} Q50 ${ctrlY[i]} 70 ${mouthY[i]}" fill="none" stroke="#1f2937" stroke-width="5" stroke-linecap="round"/>
+</svg>`;
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  });
+}
+const LIKERT_IMG = generarCaritas();
+
+const DL_REF_DEFAULT = 'Ley N° 29733 – Ley de Protección de Datos Personales y su Reglamento (D.S. N° 003-2013-JUS) · Normativa de confidencialidad de la información (DL) aplicable.';
+const DL_TEXTO_DEFAULT =
+`Declaración de Confidencialidad y Consentimiento Informado.
+
+1. Finalidad de la información. Los datos proporcionados en este cuestionario serán tratados de forma confidencial y serán utilizados exclusivamente con fines académicos e investigativos, en el marco de la normativa de protección de datos personales y de la declaración de confidencialidad de la información (DL) citada.
+
+2. Confidencialidad. La información recogida no será divulgada a terceros ni publicada de modo que permita identificar a quienes participan. Los resultados se comunicarán únicamente de forma agregada y con fines estadísticos.
+
+3. Consentimiento informado. La participación es voluntaria y anónima; cualquier participante puede abandonar el cuestionario en cualquier momento sin consecuencia alguna y solicitar la eliminación de sus respuestas.
+
+4. Custodia de los datos. Los datos se almacenarán en medios seguros de acceso restringido al equipo investigador, por el tiempo estrictamente necesario para cumplir la finalidad declarada.`;
+
+const APPS_SCRIPT_CODE =
+`// Google Apps Script -> pega este codigo en Extensión > Apps Script de tu Google Sheet
+function doPost(e) {
+  try {
+    const datos = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let hoja = ss.getSheetByName('Respuestas');
+    if (!hoja) hoja = ss.insertSheet('Respuestas');
+    if (datos.tipo === 'prueba') {
+      hoja.appendRow(['PRUEBA DE CONEXION', new Date().toLocaleString()]);
+    } else {
+      if (hoja.getLastRow() === 0) hoja.appendRow(datos.encabezados);
+      hoja.appendRow(datos.fila);
+    }
+    return ContentService.createTextOutput(JSON.stringify({ok:true}))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ok:false, error:String(err)}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  return ContentService.createTextOutput(JSON.stringify({ok:true, mensaje:'Conexion activa'}))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const media = a => a && a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
+const fmt = n => (Math.round(n*100)/100).toFixed(2);
+function desv(a){ if(!a || a.length < 2) return 0; const m = media(a); return Math.sqrt(a.reduce((s,x)=>s+(x-m)*(x-m),0)/(a.length-1)); }
+const esOtro = v => /^\s*otro/i.test(String(v || ''));
+
+function etiquetasDefecto(n){
+  if(n === 3) return ['En desacuerdo','Neutral','De acuerdo'];
+  if(n === 7) return ['Totalmente en desacuerdo','En desacuerdo','Más en desacuerdo que de acuerdo','Neutral','Más de acuerdo que en desacuerdo','De acuerdo','Totalmente de acuerdo'];
+  return ['Muy en desacuerdo','En desacuerdo','Ni de acuerdo ni en desacuerdo','De acuerdo','Muy de acuerdo'];
+}
+function caraIdx(v,n){ return Math.round((v-1) * 4 / (n-1)); }
+function caraDe(v,n){ return LIKERT_IMG[caraIdx(v,n)]; }
+function valoresEscala(){ const n = estudio.escala; const out = []; for(let v = 1; v <= n; v++) out.push(v); return out; }
+
+/* ----- Orden SIEMPRE desordenado (nunca ascendente ni descendente) ----- */
+function hashStr(s){ let h = 2166136261; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function shuffleSeeded(arr, seed){
+  const a = arr.slice();
+  let t = seed >>> 0;
+  for(let i = a.length - 1; i > 0; i--){
+    t = (t + 0x6D2B79F5) >>> 0;
+    let r = Math.imul(t ^ (t >>> 15), t | 1);
+    r ^= r + Math.imul(r ^ (r >>> 7), r | 61);
+    const j = Math.floor(((r ^ (r >>> 14)) >>> 0) / 4294967296 * (i + 1));
+    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+let semillaSesion = Math.floor(Math.random() * 1e9);
+const ordenCache = {};
+function esMonotono(a){
+  let asc = true, desc = true;
+  for(let i = 1; i < a.length; i++){ if(a[i] < a[i-1]) asc = false; if(a[i] > a[i-1]) desc = false; }
+  return asc || desc;
+}
+function ordenDe(cod, n){
+  const key = cod + '|' + n + '|' + semillaSesion;
+  if(ordenCache[key]) return ordenCache[key];
+  const base = []; for(let v = 1; v <= n; v++) base.push(v);
+  let res, intento = 0;
+  do { res = shuffleSeeded(base, hashStr(key + '#' + intento)); intento++; } while(esMonotono(res) && intento < 50);
+  return ordenCache[key] = res;
+}
+
+function interp(m, n){
+  const idx = Math.min(n-1, Math.max(0, Math.round(m)-1));
+  return (estudio.etiquetas[idx] || '').toString();
+}
+function interpColor(m, n){
+  const p = n > 1 ? (m-1)/(n-1) : 0;
+  if(p <= .2) return '#ef4444'; if(p <= .4) return '#f97316';
+  if(p <= .6) return '#eab308'; if(p <= .8) return '#84cc16'; return '#22c55e';
+}
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), 3200);
+}
+
+/* =========================================================
+   Modelo de datos
+   ========================================================= */
+function socioDefecto(){
+  return [
+    {id:'sexo', etiqueta:'Sexo', tipo:'select', opciones:['Femenino','Masculino','Otro'], requerido:true, activo:true},
+    {id:'edad', etiqueta:'Edad', tipo:'numero', opciones:[], requerido:false, activo:true},
+    {id:'anios_labor', etiqueta:'Años de labor en la institución', tipo:'numero', opciones:[], requerido:false, activo:true},
+    {id:'grado_instruccion', etiqueta:'Grado de instrucción', tipo:'select', opciones:['Bachiller','Licenciado(a)','Maestría','Doctorado','Otro'], requerido:true, activo:true},
+    {id:'categoria', etiqueta:'Categoría', tipo:'select', opciones:['Decano','Director de departamento','Director de escuela','Otro'], requerido:true, activo:true}
+  ];
+}
+
+function ejemploEstudio(){
+  return {
+    titulo:'Satisfacción del personal docente con la gestión institucional',
+    institucion:'Universidad / Institución Educativa',
+    investigador:'Equipo de investigación',
+    participantes:'Docentes, directores de escuela y personal académico de la institución',
+    objetivo:'Conocer el nivel de satisfacción del personal docente con la gestión institucional y su relación con las expectativas de desempeño académico.',
+    escala:5, estiloEscala:'numeros', ordenOpciones:'aleatorio',
+    etiquetas: etiquetasDefecto(5),
+    sociodemograficos: socioDefecto(),
+    referenciaDL: DL_REF_DEFAULT, textoDL: DL_TEXTO_DEFAULT,
+    integracion:{url:'', auto:false},
+    variables:[
+      { nombre:'Satisfacción del docente con la gestión institucional',
+        descripcion:'Grado en que la gestión de la institución cumple con las expectativas del personal docente.',
+        dimensiones:[
+          { nombre:'Gestión académica', indicadores:[
+            {texto:'La dirección comunica oportunamente las directivas académicas'},
+            {texto:'Los procesos de evaluación docente son claros y justos'},
+            {texto:'La institución promueve la investigación y el desarrollo profesional'}
+          ]},
+          { nombre:'Infraestructura y recursos', indicadores:[
+            {texto:'Los ambientes y recursos didácticos están en buen estado'},
+            {texto:'La institución dispone de laboratorios y biblioteca actualizados'}
+          ]},
+          { nombre:'Bienestar y acompañamiento', indicadores:[
+            {texto:'Recibo apoyo y orientación oportuna por parte de la institución'},
+            {texto:'La institución informa sobre programas de bienestar y beneficios'}
+          ]}
+        ]},
+      { nombre:'Expectativas de desempeño académico',
+        descripcion:'Percepción del docente sobre su motivación y rendimiento esperado.',
+        dimensiones:[
+          { nombre:'Motivación', indicadores:[
+            {texto:'Me siento motivado(a) por alcanzar los objetivos de mi unidad académica'},
+            {texto:'Considero que mi labor contribuye a la formación profesional de los estudiantes'}
+          ]},
+          { nombre:'Desempeño esperado', indicadores:[
+            {texto:'Confío en cumplir mis metas académicas este periodo'},
+            {texto:'Puedo dedicar el tiempo necesario a la investigación y la docencia'}
+          ]}
+        ]}
+    ]
+  };
+}
+function estudioVacio(){
+  return {
+    titulo:'', institucion:'', investigador:'', participantes:'', objetivo:'',
+    escala:5, estiloEscala:'numeros', ordenOpciones:'aleatorio',
+    etiquetas: etiquetasDefecto(5), sociodemograficos: socioDefecto(),
+    referenciaDL: DL_REF_DEFAULT, textoDL: DL_TEXTO_DEFAULT,
+    integracion:{url:'', auto:false},
+    variables:[ {nombre:'', descripcion:'', dimensiones:[ {nombre:'', indicadores:[{texto:''}]} ]} ]
+  };
+}
+function migrar(e){
+  if(!e || typeof e !== 'object') return ejemploEstudio();
+  if(![3,5,7].includes(e.escala)) e.escala = 5;
+  if(e.estiloEscala !== 'caritas') e.estiloEscala = 'numeros';
+  e.ordenOpciones = 'aleatorio';                       /* siempre desordenado */
+  if(!Array.isArray(e.etiquetas) || e.etiquetas.length !== e.escala) e.etiquetas = etiquetasDefecto(e.escala);
+  if(!Array.isArray(e.sociodemograficos) || !e.sociodemograficos.length) e.sociodemograficos = socioDefecto();
+  e.sociodemograficos = e.sociodemograficos.filter(s => s.id !== 'codigo');   /* se elimina "Código" */
+  e.sociodemograficos.forEach(s => { delete s.fijo; if(!Array.isArray(s.opciones)) s.opciones = []; });
+  if(!e.integracion || typeof e.integracion !== 'object') e.integracion = {url:'', auto:false};
+  if(!Array.isArray(e.variables)) e.variables = estudioVacio().variables;
+  return e;
+}
+
+let estudio = null;
+let respuestas = [];
+let temp = { valores:{}, socio:{}, socioOtro:{} };
+
+function saveEstudio(){ try{ localStorage.setItem('gc_estudio', JSON.stringify(estudio)); }catch(e){} }
+function saveRespuestas(){ try{ localStorage.setItem('gc_respuestas', JSON.stringify(respuestas)); }catch(e){} }
+function loadState(){
+  try{
+    estudio = migrar(JSON.parse(localStorage.getItem('gc_estudio') || 'null') || ejemploEstudio());
+    respuestas = JSON.parse(localStorage.getItem('gc_respuestas') || '[]') || [];
+    if(!Array.isArray(respuestas)) respuestas = [];
+  }catch(e){ estudio = ejemploEstudio(); respuestas = []; }
+}
+
+function planItems(){
+  const out = []; let n = 0;
+  (estudio.variables||[]).forEach((v,vi)=>{
+    (v.dimensiones||[]).forEach((d,di)=>{
+      (d.indicadores||[]).forEach((ind,ii)=>{
+        n++;
+        out.push({ cod:'P'+n, idx:n-1, texto:(ind.texto||'').trim(), vi, di, ii,
+          vCod:'V'+(vi+1), dCod:'V'+(vi+1)+'D'+(di+1),
+          vNombre:(v.nombre||'').trim() || 'Variable '+(vi+1),
+          dNombre:(d.nombre||'').trim() || 'Dimensión '+(di+1) });
+      });
+    });
+  });
+  return out;
+}
+function socioActivos(){ return (estudio.sociodemograficos||[]).filter(s => s.activo); }
+
+/* =========================================================
+   Pestañas / tema
+   ========================================================= */
+function showTab(name){
+  document.querySelectorAll('.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-'+name));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  if(name === 'cuestionario') renderCuestionario();
+  if(name === 'resultados') renderResultados();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function aplicarTema(t){
+  document.documentElement.dataset.theme = t;
+  try{ localStorage.setItem('gc_tema', t); }catch(e){}
+  if($('#tab-resultados').classList.contains('active')) renderResultados();
+}
+
+/* =========================================================
+   TAB 1 · Constructor
+   ========================================================= */
+function renderBuilder(){
+  const p = JSON.stringify.bind(JSON);
+  const n = estudio.escala;
+
+  let varsHTML = '';
+  (estudio.variables||[]).forEach((v,vi)=>{
+    let dimsHTML = '';
+    (v.dimensiones||[]).forEach((d,di)=>{
+      let indsHTML = '';
+      (d.indicadores||[]).forEach((ind,ii)=>{
+        indsHTML += `
+        <div class="ind-row">
+          <div class="ind-num">${ii+1}</div>
+          <input type="text" placeholder="Escribe el indicador (será un ítem del cuestionario)"
+                 value="${esc(ind.texto)}" data-path='${p(['variables',vi,'dimensiones',di,'indicadores',ii,'texto'])}'>
+          <button class="icon-btn add" title="Añadir indicador" data-action="add-ind" data-path='${p([vi,di])}'>＋</button>
+          <button class="icon-btn" title="Eliminar indicador" data-action="del-ind" data-path='${p([vi,di,ii])}'>✕</button>
+        </div>`;
+      });
+      dimsHTML += `
+      <div class="dim-card">
+        <div class="dim-head">
+          <span class="dim-tag">DIMENSIÓN ${vi+1}.${di+1}</span>
+          <button class="btn danger small" data-action="del-dim" data-path='${p([vi,di])}'>Eliminar dimensión</button>
+        </div>
+        <div class="field" style="margin-bottom:12px">
+          <label>Nombre de la dimensión</label>
+          <input type="text" placeholder="Ej. Docencia" value="${esc(d.nombre)}" data-path='${p(['variables',vi,'dimensiones',di,'nombre'])}'>
+        </div>
+        <label style="font-size:.78rem; font-weight:700; color:var(--mut)">INDICADORES (ítems Likert)</label>
+        <div style="margin-top:8px">${indsHTML}</div>
+        <button class="btn sec small" data-action="add-ind" data-path='${p([vi,di])}'>＋ Añadir indicador</button>
+      </div>`;
+    });
+    varsHTML += `
+    <div class="var-card">
+      <div class="var-head">
+        <span class="var-tag">VARIABLE ${vi+1}</span>
+        <button class="btn danger small" data-action="del-var" data-path='${p([vi])}'>Eliminar variable</button>
+      </div>
+      <div class="grid2" style="margin-bottom:12px">
+        <div class="field"><label>Nombre de la variable</label>
+          <input type="text" placeholder="Ej. Satisfacción del estudiante" value="${esc(v.nombre)}" data-path='${p(['variables',vi,'nombre'])}'></div>
+        <div class="field"><label>Descripción / definición conceptual</label>
+          <input type="text" placeholder="Breve definición de la variable" value="${esc(v.descripcion)}" data-path='${p(['variables',vi,'descripcion'])}'></div>
+      </div>
+      <label style="font-size:.78rem; font-weight:700; color:var(--mut)">DIMENSIONES</label>
+      ${dimsHTML}
+      <button class="btn sec small" data-action="add-dim" data-path='${p([vi])}' style="margin-top:12px">＋ Añadir dimensión</button>
+    </div>`;
+  });
+
+  const etiquetasHTML = estudio.etiquetas.map((lab,i)=>`
+    <div class="field"><label>Valor ${i+1}</label>
+      <input type="text" value="${esc(lab)}" data-path='${p(['etiquetas',i])}'></div>`).join('');
+
+  const socioHTML = (estudio.sociodemograficos||[]).map((s,i)=>{
+    const opcionesTxt = (s.opciones||[]).join(', ');
+    const tieneOtro = s.tipo === 'select' && (s.opciones||[]).some(esOtro);
+    return `
+    <div class="socio-row">
+      <input type="checkbox" ${s.activo?'checked':''} title="Activar campo" data-path='${p(['sociodemograficos',i,'activo'])}'>
+      <input type="text" placeholder="Nombre del dato" value="${esc(s.etiqueta)}" data-path='${p(['sociodemograficos',i,'etiqueta'])}'>
+      <select data-path='${p(['sociodemograficos',i,'tipo'])}'>
+        <option value="texto"${s.tipo==='texto'?' selected':''}>Texto libre</option>
+        <option value="numero"${s.tipo==='numero'?' selected':''}>Número</option>
+        <option value="fecha"${s.tipo==='fecha'?' selected':''}>Fecha</option>
+        <option value="select"${s.tipo==='select'?' selected':''}>Lista (seleccionar)</option>
+      </select>
+      <input type="text" placeholder="Opciones separadas por coma" value="${esc(opcionesTxt)}"
+             ${s.tipo==='select'?'':'disabled'} data-path='${p(['sociodemograficos',i,'opcionesTxt'])}'>
+      <label class="mini"><input type="checkbox" ${s.requerido?'checked':''} data-path='${p(['sociodemograficos',i,'requerido'])}'> Obligatorio</label>
+      <button class="icon-btn" title="Eliminar campo" data-action="del-socio" data-index="${i}">✕</button>
+    </div>`;
+  }).join('');
+
+  const pendientes = respuestas.filter(r => !r.enviado).length;
+  const urlVal = esc(estudio.integracion.url || '');
+
+  $('#builder').innerHTML = `
+  <div class="card">
+    <h2><span class="ico">1</span> Información del estudio <span class="step">PASO 1 DE 6</span></h2>
+    <p class="hint">Estos datos aparecerán en la portada del cuestionario.</p>
+    <div class="grid2">
+      <div class="field"><label>Título del estudio / instrumento</label>
+        <input type="text" placeholder="Ej. Satisfacción del estudiante..." value="${esc(estudio.titulo)}" data-path='${p(['titulo'])}'></div>
+      <div class="field"><label>Institución</label>
+        <input type="text" placeholder="Ej. Universidad Nacional..." value="${esc(estudio.institucion)}" data-path='${p(['institucion'])}'></div>
+      <div class="field"><label>Investigador(a) / equipo</label>
+        <input type="text" placeholder="Nombres y apellidos" value="${esc(estudio.investigador)}" data-path='${p(['investigador'])}'></div>
+      <div class="field"><label>Participantes</label>
+        <input type="text" placeholder="Ej. Estudiantes del V ciclo" value="${esc(estudio.participantes||'')}" data-path='${p(['participantes'])}'></div>
+    </div>
+    <div class="field" style="margin-top:16px"><label>Objetivo del estudio</label>
+      <textarea placeholder="Describe el objetivo de la investigación" data-path='${p(['objetivo'])}'>${esc(estudio.objetivo)}</textarea></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">2</span> Escala de respuesta <span class="step">PASO 2 DE 6</span></h2>
+    <p class="hint">Elige cuántos puntos tendrá tu escala Likert y cómo se verá.</p>
+    <div class="grid2">
+      <div class="field"><label>¿Cuántos puntos tiene la escala?</label>
+        <div class="seg">
+          <button class="${n===3?'on':''}" data-action="set-escala" data-n="3">3 puntos</button>
+          <button class="${n===5?'on':''}" data-action="set-escala" data-n="5">5 puntos</button>
+          <button class="${n===7?'on':''}" data-action="set-escala" data-n="7">7 puntos</button>
+        </div></div>
+      <div class="field"><label>Estilo visual</label>
+        <div class="seg">
+          <button class="${estudio.estiloEscala==='numeros'?'on':''}" data-action="set-estilo" data-v="numeros">Círculos numerados</button>
+          <button class="${estudio.estiloEscala==='caritas'?'on':''}" data-action="set-estilo" data-v="caritas">Caritas</button>
+        </div></div>
+    </div>
+    <div class="note">🔀 <strong>Orden siempre desordenado:</strong> en cada pregunta las alternativas aparecen en un orden distinto (por ejemplo 3, 5, 1, 4, 2) y nunca en secuencia ascendente o descendente, para evitar respuestas mecánicas. Cada alternativa muestra su etiqueta, así que el significado nunca se pierde. Los valores se guardan siempre como <strong>1 = más desfavorable … ${n} = más favorable</strong>, listos para JASP sin recodificar.</div>
+    <div style="margin-top:18px"><label style="font-size:.8rem; font-weight:700; color:var(--mut)">ETIQUETAS DE CADA VALOR</label>
+    <div class="grid3" style="margin-top:10px">${etiquetasHTML}</div></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">3</span> Estructura del instrumento <span class="step">PASO 3 DE 6</span></h2>
+    <p class="hint"><strong>Variables → Dimensiones → Indicadores.</strong> Cada indicador se convierte en un ítem con la escala elegida.</p>
+    ${varsHTML}
+    <div class="btn-row">
+      <button class="btn" data-action="add-var">＋ Añadir variable</button>
+      <button class="btn sec" data-action="mostrar-importar">📥 Importar estructura</button>
+      <button class="btn sec" data-action="ejemplo">↺ Cargar ejemplo</button>
+      <button class="btn danger" data-action="limpiar">🗑 Limpiar todo</button>
+    </div>
+    <div class="import-box" id="import-box" style="display:none">
+      <div class="field"><label>Pega tu estructura (una línea por elemento)</label>
+        <textarea id="import-text" style="min-height:150px" placeholder="Variable: Satisfacción del estudiante&#10;Dimensión: Docencia&#10;- El docente explica con claridad los contenidos&#10;- El docente utiliza recursos didácticos&#10;Dimensión: Infraestructura&#10;- El aula está en buen estado"></textarea></div>
+      <p class="hint" style="margin:8px 0 0">Formato: <strong>Variable:</strong> nombre · <strong>Dimensión:</strong> nombre · <strong>-</strong> indicador.</p>
+      <button class="btn small" data-action="importar" style="margin-top:10px">Importar y reemplazar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">4</span> Datos sociodemográficos <span class="step">PASO 4 DE 6</span></h2>
+    <p class="hint">Marca los datos que quieres preguntar al inicio. Para las listas, escribe las opciones separadas por coma. <strong>Si incluyes la opción “Otro”, al elegirla el participante podrá escribir su propia respuesta.</strong></p>
+    ${socioHTML}
+    <button class="btn sec small" data-action="add-socio" style="margin-top:6px">＋ Añadir campo personalizado</button>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">5</span> Declaración de Confidencialidad (DL) <span class="step">PASO 5 DE 6</span></h2>
+    <p class="hint">Texto que verá el participante antes de responder. Debe aceptarlo para continuar.</p>
+    <div class="field" style="margin-bottom:14px"><label>Referencia normativa del DL</label>
+      <input type="text" value="${esc(estudio.referenciaDL)}" data-path='${p(['referenciaDL'])}'></div>
+    <div class="field"><label>Texto de la declaración</label>
+      <textarea style="min-height:190px" data-path='${p(['textoDL'])}'>${esc(estudio.textoDL)}</textarea></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">6</span> Conexión con Google (Sheets / Forms) <span class="step">PASO 6 DE 6</span></h2>
+    <p class="hint">Cada respuesta puede guardarse automáticamente en una <strong>hoja de cálculo de Google</strong>, que funciona como la base de datos de tu encuesta.</p>
+    <div class="note">📌 Google Forms no acepta datos enviados desde páginas externas; una hoja de cálculo con un pequeño script (listo abajo) sí. Cualquier Google Forms puede vincularse a esa misma hoja.</div>
+    <ol class="steps">
+      <li>Crea una hoja de cálculo nueva en <b>Google Sheets</b>.</li>
+      <li>Ve a <b>Extensión → Apps Script</b>.</li>
+      <li>Borra el código, pega el de abajo (botón <b>Copiar código</b>) y pulsa <b>Guardar</b>.</li>
+      <li>Pulsa <b>Implementar → Nueva implementación → Aplicación web</b>. Ejecutar como <b>Yo</b>, acceso <b>Cualquier usuario</b>, y copia la <b>URL</b>.</li>
+      <li>Pega la URL aquí abajo y pulsa <b>Probar conexión</b>.</li>
+      <li>Activa <b>Enviar automáticamente</b> y listo.</li>
+    </ol>
+    <details>
+      <summary>💻 Ver el código para Google Apps Script</summary>
+      <pre class="code">${esc(APPS_SCRIPT_CODE)}</pre>
+      <button class="btn small" data-action="copiar-script" style="margin-top:10px">📋 Copiar código</button>
+    </details>
+    <div class="grid2" style="margin-top:16px">
+      <div class="field"><label>URL de tu Aplicación web (Apps Script)</label>
+        <input type="text" placeholder="https://script.google.com/macros/s/AKfyc..." value="${urlVal}" data-path='${p(['integracion','url'])}'></div>
+      <div class="field"><label>Estado</label>
+        <div style="margin-top:4px">${pendientes
+          ? `<span class="status-chip pend">⏳ ${pendientes} respuesta(s) pendiente(s)</span>`
+          : '<span class="status-chip ok">✔ Sin respuestas pendientes</span>'}</div></div>
+    </div>
+    <label class="check-row" style="margin-top:14px">
+      <input type="checkbox" ${estudio.integracion.auto?'checked':''} data-path='${p(['integracion','auto'])}'>
+      Enviar automáticamente cada respuesta a Google Sheets al finalizar
+    </label>
+    <div class="btn-row">
+      <button class="btn" data-action="probar-google">🔌 Probar conexión</button>
+      <button class="btn sec" data-action="sincronizar">📤 Enviar respuestas pendientes</button>
+    </div>
+  </div>
+
+  <div class="card" style="text-align:center">
+    <button class="btn good big" data-action="tab" data-tab="cuestionario">👁 Ver mi cuestionario →</button>
+    <div class="btn-row no-print" style="justify-content:center">
+      <button class="btn sec" data-action="imprimir">🖨 Imprimir / Guardar PDF</button>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   TAB 2 · Cuestionario
+   ========================================================= */
+function likertRow(it){
+  const n = estudio.escala;
+  const orden = ordenDe(it.cod, n);
+  const sel = temp.valores[it.cod];
+
+  if(estudio.estiloEscala === 'caritas'){
+    const opts = orden.map(v => `
+      <button type="button" class="likert-opt${sel===v?' sel':''}" data-item="${it.cod}" data-val="${v}" role="radio" aria-checked="${sel===v}">
+        <img src="${caraDe(v,n)}" alt="">
+        <span class="num-badge">${v}</span>
+        <span>${esc(estudio.etiquetas[v-1])}</span>
+      </button>`).join('');
+    return `<div class="likert" role="radiogroup" aria-label="${it.cod}">${opts}</div>`;
+  }
+  const opts = orden.map(v => `
+    <button type="button" class="num-opt${sel===v?' sel':''}" data-item="${it.cod}" data-val="${v}" role="radio" aria-checked="${sel===v}">
+      <span class="circle">${v}</span>
+      <span class="lab">${esc(estudio.etiquetas[v-1])}</span>
+    </button>`).join('');
+  return `<div class="num-row" role="radiogroup" aria-label="${it.cod}">${opts}</div>`;
+}
+
+function socioFieldHTML(s){
+  const val = temp.socio[s.id] || '';
+  const req = s.requerido ? ' *' : '';
+  if(s.tipo === 'select'){
+    const opts = (s.opciones||[]).map(o => `<option value="${esc(o)}"${val===o?' selected':''}>${esc(o)}</option>`).join('');
+    const mostrar = esOtro(val);
+    return `<div class="field"><label>${esc(s.etiqueta)}${req}</label>
+      <select data-socio="${s.id}"><option value="">— Selecciona —</option>${opts}</select>
+      <input type="text" class="otro-input" data-socio-otro="${s.id}" placeholder="Escribe aquí tu opción…" maxlength="120"
+             value="${esc(temp.socioOtro[s.id]||'')}" ${mostrar?'':'hidden'}></div>`;
+  }
+  if(s.tipo === 'numero')
+    return `<div class="field"><label>${esc(s.etiqueta)}${req}</label><input type="number" min="0" data-socio="${s.id}" value="${esc(val)}"></div>`;
+  if(s.tipo === 'fecha')
+    return `<div class="field"><label>${esc(s.etiqueta)}${req}</label><input type="date" data-socio="${s.id}" value="${esc(val)}"></div>`;
+  return `<div class="field"><label>${esc(s.etiqueta)}${req}</label><input type="text" data-socio="${s.id}" value="${esc(val)}"></div>`;
+}
+
+function renderCuestionario(){
+  const items = planItems();
+  const n = estudio.escala;
+  const nVars = (estudio.variables||[]).length;
+  const nDims = (estudio.variables||[]).reduce((s,v)=>s+(v.dimensiones||[]).length,0);
+  const socios = socioActivos();
+
+  const leyenda = valoresEscala().map(v => estudio.estiloEscala === 'caritas'
+    ? `<div class="lg"><img src="${caraDe(v,n)}" alt=""><span><b>${v}</b> · ${esc(estudio.etiquetas[v-1])}</span></div>`
+    : `<div class="lg"><div class="lg-circle">${v}</div><span>${esc(estudio.etiquetas[v-1])}</span></div>`).join('');
+
+  const dlParas = (estudio.textoDL||'').split('\n').map(s=>s.trim()).filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join('');
+
+  let secciones = '';
+  (estudio.variables||[]).forEach((v,vi)=>{
+    const vItems = items.filter(it => it.vi === vi);
+    if(!vItems.length) return;
+    let dimsHTML = '';
+    [...new Set(vItems.map(it => it.di))].forEach(di=>{
+      const dItems = vItems.filter(it => it.di === di);
+      dimsHTML += `<div class="dim-title"><span class="dbadge">DIMENSIÓN ${vi+1}.${di+1}</span><h4>${esc(dItems[0].dNombre)}</h4></div>`;
+      dItems.forEach(it=>{
+        dimsHTML += `
+        <div class="item" id="item-${it.cod}">
+          <div class="item-head"><span class="cod">${it.cod}</span><p>${esc(it.texto || '(Indicador sin texto)')}</p></div>
+          ${likertRow(it)}
+        </div>`;
+      });
+    });
+    secciones += `
+      <div class="sec-title"><span class="vbadge">VARIABLE ${vi+1}</span>
+        <div><h3>${esc(v.nombre || 'Variable '+(vi+1))}</h3>${v.descripcion ? `<div class="desc">${esc(v.descripcion)}</div>` : ''}</div></div>${dimsHTML}`;
+  });
+
+  $('#cuestionario').innerHTML = `
+    <div class="q-cover">
+      <h2>${esc(estudio.titulo || 'Instrumento de investigación')}</h2>
+      <div class="meta">
+        ${estudio.institucion ? `<div>🏛 ${esc(estudio.institucion)}</div>` : ''}
+        ${estudio.investigador ? `<div>👤 ${esc(estudio.investigador)}</div>` : ''}
+        ${estudio.participantes ? `<div>🎓 Dirigido a: ${esc(estudio.participantes)}</div>` : ''}
+        ${estudio.objetivo ? `<div style="margin-top:10px"><strong>Objetivo:</strong> ${esc(estudio.objetivo)}</div>` : ''}
+      </div>
+      <div class="stat-chips">
+        <span class="chip">📊 ${items.length} ítems</span><span class="chip">🧩 ${nDims} dimensiones</span>
+        <span class="chip">🎯 ${nVars} variables</span><span class="chip">⭐ Likert ${n}</span>
+      </div>
+    </div>
+
+    ${socios.length ? `
+    <div class="card">
+      <h2><span class="ico">👤</span> Datos del participante</h2>
+      <p class="hint">Completa la información antes de responder. Si tu opción no aparece, elige <strong>“Otro”</strong> y escríbela.</p>
+      <div class="socio-grid">${socios.map(socioFieldHTML).join('')}</div>
+    </div>` : ''}
+
+    <div class="card">
+      <h2><span class="ico">⭐</span> Escala de respuesta</h2>
+      <p class="hint" style="text-align:center">Marca la opción que mejor represente tu opinión. <strong>El orden de las alternativas cambia en cada pregunta</strong>: lee con atención la etiqueta de cada opción.</p>
+      <div class="leyenda">${leyenda}</div>
+    </div>
+
+    <div class="dl-card">
+      <h3>🔒 Declaración de Confidencialidad (DL)</h3>
+      <div class="ref">📌 ${esc(estudio.referenciaDL)}</div>
+      ${dlParas}
+      <div class="dl-check"><label><input type="checkbox" id="acepto-dl">
+        <span>He leído y comprendo la declaración de confidencialidad. Acepto participar voluntariamente y autorizo el uso de mi información exclusivamente para los fines académicos e investigativos descritos.</span></label></div>
+    </div>
+
+    ${secciones || '<div class="card"><div class="empty"><div class="em">📝</div>No hay ítems todavía. Ve a <strong>Diseñar</strong> y añade variables, dimensiones e indicadores.</div></div>'}
+
+    ${items.length ? `
+    <div class="card no-print" style="text-align:center">
+      <button class="btn good big" data-action="enviar">✅ Enviar mis respuestas</button>
+      <p class="hint" style="margin:14px 0 0">Tus respuestas se guardarán${estudio.integracion.auto && estudio.integracion.url ? ' y se enviarán automáticamente a Google Sheets' : ' en este equipo y podrás exportarlas para JASP'}.</p>
+    </div>` : ''}`;
+  actualizarProgreso();
+}
+
+function actualizarProgreso(){
+  const items = planItems();
+  const hechos = items.filter(it => temp.valores[it.cod]).length;
+  const pct = items.length ? Math.round(hechos / items.length * 100) : 0;
+  const fill = $('#prog-fill'), txt = $('#prog-text');
+  if(fill) fill.style.width = pct + '%';
+  if(txt) txt.textContent = `${hechos} / ${items.length} ítems · ${pct}%`;
+}
+
+function valorSocio(s){
+  const v = String(temp.socio[s.id] ?? '').trim();
+  if(s.tipo === 'select' && esOtro(v)){
+    const t = String(temp.socioOtro[s.id] ?? '').trim();
+    return t ? 'Otro: ' + t : '';
+  }
+  return v;
+}
+
+function enviarCuestionario(){
+  const items = planItems();
+  if(!items.length){ toast('Aún no hay ítems que responder.'); return; }
+
+  const faltanSocio = socioActivos().filter(s => {
+    const elegido = String(temp.socio[s.id] ?? '').trim();
+    if(s.tipo === 'select' && esOtro(elegido)) return !valorSocio(s);      /* "Otro" exige texto */
+    return s.requerido && !elegido;
+  });
+  if(faltanSocio.length){
+    toast('Completa: ' + faltanSocio.map(s => s.etiqueta + (s.tipo==='select' && esOtro(temp.socio[s.id]) ? ' (especifica “Otro”)' : '')).join(', '));
+    $('#cuestionario .socio-grid')?.scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
+  const acepta = $('#acepto-dl');
+  if(!acepta || !acepta.checked){
+    toast('Debes aceptar la Declaración de Confidencialidad (DL) para continuar.');
+    acepta?.scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
+  const faltan = items.filter(it => !temp.valores[it.cod]);
+  document.querySelectorAll('.item').forEach(el => el.classList.remove('pendiente'));
+  if(faltan.length){
+    faltan.forEach(it => document.getElementById('item-'+it.cod)?.classList.add('pendiente'));
+    document.getElementById('item-'+faltan[0].cod)?.scrollIntoView({behavior:'smooth', block:'center'});
+    toast(`Faltan ${faltan.length} ítem(s) por responder.`);
+    return;
+  }
+
+  const puntajes = {}, puntajesVar = {}, porVar = {};
+  items.forEach(it=>{
+    (puntajes[it.dCod] = puntajes[it.dCod] || []).push(temp.valores[it.cod]);
+    (porVar[it.vCod] = porVar[it.vCod] || []).push(temp.valores[it.cod]);
+  });
+  Object.keys(puntajes).forEach(k => puntajes[k] = Math.round(media(puntajes[k])*100)/100);
+  Object.keys(porVar).forEach(k => puntajesVar[k] = Math.round(media(porVar[k])*100)/100);
+
+  const socio = {};
+  socioActivos().forEach(s => socio[s.id] = valorSocio(s));
+
+  respuestas.push({
+    fecha: new Date().toLocaleString('es-PE'),
+    codigo: 'R' + String(respuestas.length + 1).padStart(3,'0'),      /* código automático y anónimo */
+    escala: estudio.escala, socio,
+    valores: items.map(it => temp.valores[it.cod]),
+    itemTextos: items.map(it => it.texto),
+    puntajes, puntajesVar,
+    promedio: Math.round(media(items.map(it => temp.valores[it.cod]))*100)/100,
+    enviado: false
+  });
+  saveRespuestas();
+
+  const resp = respuestas[respuestas.length-1];
+  temp = { valores:{}, socio:{}, socioOtro:{} };
+  semillaSesion = Math.floor(Math.random() * 1e9);                    /* nuevo orden para el siguiente participante */
+  toast('¡Cuestionario enviado correctamente! Tus respuestas fueron registradas.');
+  if(estudio.integracion.auto && (estudio.integracion.url||'').trim()) enviarAGoogle([resp]);
+  showTab('resultados');
+}
+
+/* =========================================================
+   TAB 3 · Resultados
+   ========================================================= */
+function dimResults(){
+  const items = planItems(); const out = []; const seen = new Set();
+  items.forEach(it=>{
+    if(seen.has(it.dCod)) return; seen.add(it.dCod);
+    const vals = respuestas.map(r => r.puntajes ? r.puntajes[it.dCod] : undefined).filter(x => typeof x === 'number');
+    out.push({ cod:it.dCod, variable:it.vNombre, vCod:it.vCod, dimension:it.dNombre,
+      nItems: items.filter(x => x.dCod === it.dCod).length,
+      promedio: vals.length ? media(vals) : 0, desv: desv(vals), n: vals.length });
+  });
+  return out;
+}
+
+function perfilSocio(){
+  return socioActivos().map(s=>{
+    const vals = respuestas.map(r => (r.socio||{})[s.id]).filter(v => v !== undefined && v !== null && String(v).trim() !== '');
+    let resumen;
+    if(s.tipo === 'numero'){
+      const nums = vals.map(Number).filter(x => !isNaN(x));
+      resumen = nums.length ? `Promedio: ${fmt(media(nums))} · mín ${Math.min(...nums)} · máx ${Math.max(...nums)}` : '—';
+    }else{
+      const conteo = {};
+      vals.forEach(v => { const k = /^Otro:/i.test(v) ? 'Otro' : v; conteo[k] = (conteo[k]||0)+1; });
+      resumen = Object.keys(conteo).map(k => `${k}: ${conteo[k]}`).join(' · ') || '—';
+      const otros = vals.filter(v => /^Otro:/i.test(v)).map(v => v.replace(/^Otro:\s*/i,''));
+      if(otros.length) resumen += ` (Otro → ${[...new Set(otros)].join(', ')})`;
+    }
+    return { etiqueta:s.etiqueta, resumen, n:vals.length };
+  });
+}
+
+function renderResultados(){
+  const items = planItems(), dims = dimResults();
+  const n = respuestas.length, nEsc = estudio.escala;
+  const promGral = n ? media(respuestas.map(r => r.promedio)) : 0;
+
+  if(!n){
+    $('#resultados').innerHTML = `
+      <div class="card"><div class="empty"><div class="em">📭</div>
+        <h2 style="justify-content:center; margin-bottom:8px">Aún no hay respuestas registradas</h2>
+        <p>Completa el cuestionario en la pestaña <strong>2 · Cuestionario</strong> para ver los análisis.</p>
+        <div class="btn-row" style="justify-content:center"><button class="btn" data-action="tab" data-tab="cuestionario">Ir al cuestionario →</button></div>
+      </div></div>`;
+    return;
+  }
+
+  const filasDims = dims.map(d => `
+    <tr><td><strong>${d.cod}</strong><br><span style="color:var(--mut); font-size:.82rem">${esc(d.dimension)}</span></td>
+      <td>${esc(d.variable)}</td><td style="text-align:center">${d.nItems}</td>
+      <td><strong>${fmt(d.promedio)}</strong><div class="bar-mini"><i style="width:${d.promedio/nEsc*100}%; background:${interpColor(d.promedio,nEsc)}"></i></div></td>
+      <td>${d.n > 1 ? fmt(d.desv) : '—'}</td>
+      <td><span class="tag-interp" style="background:${interpColor(d.promedio,nEsc)}">${esc(interp(d.promedio,nEsc))}</span></td></tr>`).join('');
+
+  const filasItems = items.map(it=>{
+    const vals = respuestas.map(r => r.valores[it.idx]).filter(x => typeof x === 'number');
+    const m = vals.length ? media(vals) : 0;
+    return `<tr><td><strong>${it.cod}</strong></td><td>${esc(it.texto)}</td><td>${esc(it.dNombre)}</td>
+      <td><strong>${fmt(m)}</strong><div class="bar-mini"><i style="width:${m/nEsc*100}%; background:${interpColor(m,nEsc)}"></i></div></td>
+      <td><span class="tag-interp" style="background:${interpColor(m,nEsc)}">${esc(interp(m,nEsc))}</span></td></tr>`;
+  }).join('');
+
+  const filasResp = respuestas.map((r,i)=>`
+    <div class="resp-row">
+      <div class="info"><strong>${esc(r.codigo)}</strong> · ${esc(r.fecha)} · Promedio: <strong>${fmt(r.promedio)}</strong>
+        ${r.enviado ? '<span class="status-chip ok" style="margin-left:8px">✔ Enviado</span>' : '<span class="status-chip pend" style="margin-left:8px">⏳ Pendiente</span>'}</div>
+      <button class="btn danger small" data-action="borrar-resp" data-index="${i}">Eliminar</button>
+    </div>`).join('');
+
+  const filasPerfil = perfilSocio().map(s => `<tr><td>${esc(s.etiqueta)}</td><td>${esc(s.resumen)}</td><td style="text-align:center">${s.n}</td></tr>`).join('');
+  const pendientes = respuestas.filter(r => !r.enviado).length;
+
+  $('#resultados').innerHTML = `
+    <div class="card">
+      <h2><span class="ico">📈</span> Resumen general</h2>
+      <p class="hint">Cada puntaje es el <strong>promedio de los indicadores</strong> de su dimensión (escala ${nEsc} puntos). Exporta el CSV y ábrelo en JASP.</p>
+      <div class="stat-grid">
+        <div class="stat"><div class="big">${n}</div><div class="lbl">Respuestas</div></div>
+        <div class="stat"><div class="big">${fmt(promGral)}</div><div class="lbl">Promedio general (1–${nEsc})</div></div>
+        <div class="stat"><div class="big">${(estudio.variables||[]).length}</div><div class="lbl">Variables</div></div>
+        <div class="stat"><div class="big">${dims.length}</div><div class="lbl">Dimensiones</div></div>
+        <div class="stat"><div class="big">${items.length}</div><div class="lbl">Ítems</div></div>
+      </div>
+      <div class="btn-row no-print">
+        <button class="btn good" data-action="csv">⬇ Respuestas CSV (JASP/Excel)</button>
+        <button class="btn sec" data-action="csv-estructura">⬇ Estructura (CSV)</button>
+        <button class="btn sec" data-action="json">⬇ JSON</button>
+        <button class="btn sec" data-action="imprimir">🖨 Imprimir</button>
+        <button class="btn danger" data-action="borrar-todo">🗑 Vaciar respuestas</button>
+      </div>
+      ${pendientes && (estudio.integracion.url||'').trim() ? `
+      <div class="note">⏳ Tienes ${pendientes} respuesta(s) pendiente(s) de enviar a Google Sheets.
+        <button class="btn small" data-action="sincronizar" style="margin-left:10px">📤 Enviar ahora</button></div>` : ''}
+    </div>
+    <div class="card"><h2><span class="ico">📊</span> Puntajes por dimensión</h2><canvas id="chart"></canvas></div>
+    <div class="card"><h2><span class="ico">🧩</span> Análisis por dimensión</h2>
+      <div class="tbl-wrap"><table><thead><tr><th>Dimensión</th><th>Variable</th><th>Ítems</th><th>Promedio</th><th>DE</th><th>Interpretación</th></tr></thead><tbody>${filasDims}</tbody></table></div></div>
+    <div class="card"><h2><span class="ico">📝</span> Análisis por ítem</h2>
+      <div class="tbl-wrap"><table><thead><tr><th>Código</th><th>Indicador</th><th>Dimensión</th><th>Promedio</th><th>Interpretación</th></tr></thead><tbody>${filasItems}</tbody></table></div></div>
+    ${filasPerfil ? `<div class="card"><h2><span class="ico">👤</span> Perfil sociodemográfico</h2>
+      <div class="tbl-wrap"><table><thead><tr><th>Dato</th><th>Resumen</th><th>Registros</th></tr></thead><tbody>${filasPerfil}</tbody></table></div></div>` : ''}
+    <div class="card"><h2><span class="ico">🗂</span> Respuestas registradas</h2>${filasResp}</div>`;
+  drawChart(dims);
+}
+
+function drawChart(dims){
+  const canvas = document.getElementById('chart');
+  if(!canvas || !dims.length) return;
+  const nEsc = estudio.escala, dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth || 800, rowH = 46, padL = 240, padR = 60, top = 12;
+  const H = dims.length * rowH + top * 2;
+  canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d'); if(!ctx) return;
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+  const cs = getComputedStyle(document.documentElement);
+  const ink = cs.getPropertyValue('--ink').trim() || '#161a33', track = cs.getPropertyValue('--soft').trim() || '#eef0fa';
+  const barW = Math.max(120, W - padL - padR);
+  dims.forEach((d,i)=>{
+    const y = top + i * rowH + 10;
+    ctx.fillStyle = ink; ctx.font = 'bold 12.5px Segoe UI, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const label = d.cod + ' · ' + d.dimension;
+    ctx.fillText(label.length > 34 ? label.slice(0,33) + '…' : label, padL - 16, y + 11);
+    ctx.fillStyle = track; roundRect(ctx, padL, y, barW, 22, 11); ctx.fill();
+    ctx.fillStyle = interpColor(d.promedio, nEsc); roundRect(ctx, padL, y, Math.max(8, (d.promedio / nEsc) * barW), 22, 11); ctx.fill();
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(fmt(d.promedio), padL + barW + 12, y + 11);
+  });
+}
+function roundRect(ctx,x,y,w,h,r){
+  r = Math.min(r, h/2, w/2);
+  ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+/* =========================================================
+   Exportaciones y conexión con Google
+   ========================================================= */
+function columnas(){
+  const items = planItems(), socio = socioActivos();
+  const dims = [...new Set(items.map(it => it.dCod))], vars = [...new Set(items.map(it => it.vCod))];
+  return ['fecha','codigo', ...socio.map(s => 'socio_'+s.id), ...items.map(it => it.cod),
+    ...dims.map(d => d+'_prom'), ...vars.map(v => v+'_prom'), 'promedio_general'];
+}
+function filaDe(r){
+  const items = planItems(), socio = socioActivos();
+  const dims = [...new Set(items.map(it => it.dCod))], vars = [...new Set(items.map(it => it.vCod))];
+  return [r.fecha, r.codigo, ...socio.map(s => (r.socio||{})[s.id] ?? ''), ...items.map((it,i) => r.valores[i] ?? ''),
+    ...dims.map(d => r.puntajes?.[d] ?? ''), ...vars.map(v => r.puntajesVar?.[v] ?? ''), r.promedio];
+}
+function descargar(nombre, contenido, tipo){
+  const blob = new Blob(['\uFEFF' + contenido], {type: tipo});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function exportCSV(){
+  if(!respuestas.length){ toast('No hay respuestas para exportar.'); return; }
+  const filas = respuestas.map(r => filaDe(r).map(x => `"${String(x).replace(/"/g,'""')}"`).join(';'));
+  descargar('respuestas.csv', [columnas().join(';'), ...filas].join('\n'), 'text/csv;charset=utf-8');
+  toast('CSV descargado. Ábrelo en JASP para el análisis.');
+}
+function exportEstructuraCSV(){
+  const cab = ['codigo','variable','dimension','indicador','escala'];
+  const filas = planItems().map(it => [it.cod, it.vNombre, it.dNombre, it.texto, 'Likert 1-'+estudio.escala]
+    .map(x => `"${String(x).replace(/"/g,'""')}"`).join(';'));
+  descargar('estructura-instrumento.csv', [cab.join(';'), ...filas].join('\n'), 'text/csv;charset=utf-8');
+  toast('Estructura del instrumento descargada.');
+}
+function exportJSON(){
+  descargar('cuestionario-datos.json', JSON.stringify({estudio, respuestas}, null, 2), 'application/json');
+  toast('Archivo JSON descargado.');
+}
+function enviarAGoogle(lista){
+  const url = (estudio.integracion.url||'').trim();
+  if(!url){ toast('Primero pega la URL de tu aplicación web de Apps Script (Paso 6).'); return; }
+  const encabezados = columnas();
+  lista.forEach(r=>{
+    fetch(url, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({tipo:'respuesta', encabezados, fila: filaDe(r)})})
+    .then(()=>{ r.enviado = true; r.fechaEnvio = new Date().toLocaleString('es-PE'); saveRespuestas(); }).catch(()=>{});
+  });
+  toast(`Enviando ${lista.length} respuesta(s) a Google Sheets…`);
+  setTimeout(()=>{ if($('#tab-resultados').classList.contains('active')) renderResultados(); }, 2500);
+}
+function sincronizarGoogle(){
+  const pend = respuestas.filter(r => !r.enviado);
+  if(!pend.length){ toast('No hay respuestas pendientes de enviar.'); return; }
+  enviarAGoogle(pend);
+}
+function probarGoogle(){
+  const url = (estudio.integracion.url||'').trim();
+  if(!url){ toast('Pega primero la URL de tu aplicación web (Paso 6).'); return; }
+  fetch(url, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify({tipo:'prueba', encabezados:['prueba'], fila:['prueba']})})
+  .then(()=> toast('Solicitud enviada ✔ Revisa tu Google Sheet: debería aparecer la fila de prueba.'))
+  .catch(()=> toast('No se pudo contactar la URL. Revisa que hayas implementado la aplicación web.'));
+}
+function copiarScript(){
+  const ok = () => toast('Código copiado ✔ Pégalo en Extensión → Apps Script.');
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(APPS_SCRIPT_CODE).then(ok).catch(()=>fallbackCopy(ok));
+  else fallbackCopy(ok);
+}
+function fallbackCopy(ok){
+  const ta = document.createElement('textarea'); ta.value = APPS_SCRIPT_CODE; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); ok(); }catch(e){ toast('Selecciona y copia el código manualmente.'); }
+  ta.remove();
+}
+
+/* =========================================================
+   Importación de estructura
+   ========================================================= */
+function importarEstructura(){
+  const lineas = ($('#import-text')?.value || '').split('\n').map(s => s.trim()).filter(Boolean);
+  if(!lineas.length){ toast('Pega primero tu estructura en el cuadro de texto.'); return; }
+  const vars = []; let vAct = null, dAct = null;
+  lineas.forEach(linea=>{
+    const l = linea.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    if(l.startsWith('variable:') || l.startsWith('v:')){
+      vAct = { nombre: linea.slice(linea.indexOf(':')+1).trim(), descripcion:'', dimensiones:[] }; vars.push(vAct); dAct = null;
+    } else if(l.startsWith('dimension:') || l.startsWith('d:')){
+      if(!vAct){ vAct = { nombre:'Variable 1', descripcion:'', dimensiones:[] }; vars.push(vAct); }
+      dAct = { nombre: linea.slice(linea.indexOf(':')+1).trim(), indicadores:[] }; vAct.dimensiones.push(dAct);
+    } else {
+      let texto = linea.replace(/^[-•*\s]+/, '');
+      const idx = texto.indexOf(':');
+      if(idx > -1 && (l.startsWith('indicador:') || l.startsWith('i:'))) texto = texto.slice(idx+1).trim();
+      if(!vAct){ vAct = { nombre:'Variable 1', descripcion:'', dimensiones:[] }; vars.push(vAct); }
+      if(!dAct){ dAct = { nombre:'Dimensión 1', indicadores:[] }; vAct.dimensiones.push(dAct); }
+      if(texto) dAct.indicadores.push({texto});
+    }
+  });
+  if(!vars.length){ toast('No se reconoció ninguna estructura. Revisa el formato.'); return; }
+  estudio.variables = vars; saveEstudio(); renderBuilder(); renderCuestionario();
+  toast(`Estructura importada: ${vars.length} variable(s).`);
+}
+
+/* =========================================================
+   Eventos
+   ========================================================= */
+function actualizarDesdeEl(el){
+  if(!el.dataset.path) return false;
+  const parts = JSON.parse(el.dataset.path);
+  let parent = estudio;
+  for(let i = 0; i < parts.length - 1; i++){
+    const k = parts[i];
+    parent = Array.isArray(parent) ? parent[Number(k)] : parent[k];
+    if(parent == null) return false;
+  }
+  const last = parts[parts.length - 1];
+  const val = el.type === 'checkbox' ? el.checked : el.value;
+  if(last === 'opcionesTxt'){
+    parent.opciones = String(val).split(',').map(s => s.trim()).filter(Boolean);
+  } else if(Array.isArray(parent)) parent[Number(last)] = val;
+  else parent[last] = val;
+  saveEstudio(); renderCuestionario();
+  return true;
+}
+
+document.addEventListener('click', e=>{
+  /* Opciones Likert */
+  const opt = e.target.closest('.likert-opt, .num-opt');
+  if(opt){
+    const cod = opt.dataset.item, val = Number(opt.dataset.val);
+    temp.valores[cod] = val;
+    opt.parentElement.querySelectorAll('.likert-opt, .num-opt').forEach(b=>{
+      const on = b === opt; b.classList.toggle('sel', on); b.setAttribute('aria-checked', on);
+    });
+    document.getElementById('item-'+cod)?.classList.remove('pendiente');
+    actualizarProgreso();
+    return;
+  }
+
+  const el = e.target.closest('[data-action]');
+  if(!el) return;
+  const act = el.dataset.action;
+  const path = el.dataset.path ? JSON.parse(el.dataset.path) : null;
+
+  if(act === 'tab'){ showTab(el.dataset.tab); return; }
+  if(act === 'tema'){ aplicarTema(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); return; }
+
+  if(act === 'set-escala'){
+    const n = Number(el.dataset.n); estudio.escala = n; estudio.etiquetas = etiquetasDefecto(n);
+  }
+  else if(act === 'set-estilo'){ estudio.estiloEscala = el.dataset.v; }
+  else if(act === 'add-var'){ estudio.variables.push({nombre:'', descripcion:'', dimensiones:[{nombre:'', indicadores:[{texto:''}]}]}); }
+  else if(act === 'del-var'){
+    if(estudio.variables.length <= 1){ toast('Debe existir al menos una variable.'); return; }
+    estudio.variables.splice(path[0],1);
+  }
+  else if(act === 'add-dim'){ estudio.variables[path[0]].dimensiones.push({nombre:'', indicadores:[{texto:''}]}); }
+  else if(act === 'del-dim'){
+    const dims = estudio.variables[path[0]].dimensiones;
+    if(dims.length <= 1){ toast('Debe existir al menos una dimensión.'); return; }
+    dims.splice(path[1],1);
+  }
+  else if(act === 'add-ind'){ estudio.variables[path[0]].dimensiones[path[1]].indicadores.push({texto:''}); }
+  else if(act === 'del-ind'){
+    const inds = estudio.variables[path[0]].dimensiones[path[1]].indicadores;
+    if(inds.length <= 1){ toast('Debe existir al menos un indicador.'); return; }
+    inds.splice(path[2],1);
+  }
+  else if(act === 'add-socio'){
+    estudio.sociodemograficos.push({id:'campo_'+(Date.now()%100000), etiqueta:'', tipo:'texto', opciones:[], requerido:false, activo:true});
+  }
+  else if(act === 'del-socio'){ estudio.sociodemograficos.splice(Number(el.dataset.index),1); }
+  else if(act === 'ejemplo'){
+    if(confirm('¿Reemplazar el contenido actual por el ejemplo?')){ estudio = ejemploEstudio(); toast('Ejemplo cargado.'); } else return;
+  }
+  else if(act === 'limpiar'){
+    if(confirm('¿Vaciar todo el contenido del cuestionario?')){ estudio = estudioVacio(); toast('Contenido limpiado.'); } else return;
+  }
+  else if(act === 'mostrar-importar'){ const b = $('#import-box'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; return; }
+  else if(act === 'importar'){ importarEstructura(); return; }
+  else if(act === 'copiar-script'){ copiarScript(); return; }
+  else if(act === 'probar-google'){ probarGoogle(); return; }
+  else if(act === 'sincronizar'){ sincronizarGoogle(); return; }
+  else if(act === 'enviar'){ enviarCuestionario(); return; }
+  else if(act === 'csv'){ exportCSV(); return; }
+  else if(act === 'csv-estructura'){ exportEstructuraCSV(); return; }
+  else if(act === 'json'){ exportJSON(); return; }
+  else if(act === 'imprimir'){ window.print(); return; }
+  else if(act === 'borrar-todo'){
+    if(confirm('¿Eliminar todas las respuestas registradas?')){ respuestas = []; saveRespuestas(); renderResultados(); toast('Respuestas eliminadas.'); }
+    return;
+  }
+  else if(act === 'borrar-resp'){
+    if(confirm('¿Eliminar esta respuesta?')){ respuestas.splice(Number(el.dataset.index),1); saveRespuestas(); renderResultados(); }
+    return;
+  }
+  else return;
+
+  saveEstudio(); renderBuilder(); renderCuestionario();
+});
+
+$('#builder').addEventListener('input', e => { actualizarDesdeEl(e.target); });
+$('#builder').addEventListener('change', e=>{
+  const el = e.target;
+  if(el.tagName === 'SELECT' || el.type === 'checkbox'){ if(actualizarDesdeEl(el)) renderBuilder(); }
+});
+
+/* Datos sociodemográficos mientras se responde (incluye "Otro: escribe tu opción") */
+document.addEventListener('input', e=>{
+  const t = e.target;
+  if(t.dataset && t.dataset.socioOtro){ temp.socioOtro[t.dataset.socioOtro] = t.value; return; }
+  if(t.dataset && t.dataset.socio && t.tagName !== 'SELECT'){ temp.socio[t.dataset.socio] = t.value; }
+});
+document.addEventListener('change', e=>{
+  const t = e.target;
+  if(t.dataset && t.dataset.socio && t.tagName === 'SELECT'){
+    temp.socio[t.dataset.socio] = t.value;
+    const campo = t.closest('.field')?.querySelector('.otro-input');
+    if(campo){
+      const mostrar = esOtro(t.value);
+      campo.hidden = !mostrar;
+      if(mostrar) campo.focus(); else { campo.value = ''; delete temp.socioOtro[t.dataset.socio]; }
+    }
+  }
+});
+
+/* =========================================================
+   Arranque
+   ========================================================= */
+try{ document.documentElement.dataset.theme = localStorage.getItem('gc_tema') || 'light'; }catch(e){}
+loadState();
+renderBuilder();
+renderCuestionario();
+window.addEventListener('resize', ()=>{ if($('#tab-resultados').classList.contains('active')) renderResultados(); });
+</script>
+</body>
+</html>
